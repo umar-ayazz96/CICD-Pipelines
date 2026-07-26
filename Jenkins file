@@ -1,0 +1,37 @@
+pipeline {
+    agent any
+
+    environment {
+        HostIP = "43.205.9.201"
+        Username = "ubuntu"
+    }
+
+    stages {
+        stage('ssh into machine') {
+            steps {
+
+                sshagent(credentials: ['EC2_sshkey']) {
+
+                    sh """
+                    ssh -o StrictHostKeyChecking=no ${Username}@${HostIP} '
+
+                    cd /home/ubuntu/gitrepo/Static-website
+
+                    git fetch origin
+                    git reset --hard origin/main
+
+                    docker build -t frontpage:${BUILD_NUMBER} .
+
+                    docker stop frontpage || true
+                    docker rm frontpage || true
+
+                    docker run -d --name frontpage -p 80:80 frontpage:${BUILD_NUMBER}
+
+                    '
+                    """
+
+                }
+            }
+        }
+    }
+}

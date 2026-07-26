@@ -1,0 +1,35 @@
+name: webapp-CICD-pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: SSH into EC2
+        uses: appleboy/ssh-action@v1.0.3
+
+        with:
+          host: ${{ secrets.EC2_host }}
+          username: ${{ secrets.EC2_username }}
+          key: ${{ secrets.SSH_key }}
+
+          script: |
+            cd /gitrepo/Static-website
+
+            sudo git fetch origin
+            sudo git reset --hard origin/main
+
+            sudo docker build -t webapp:${{ github.run_number }} .
+
+            sudo docker stop webapp || true
+            sudo docker rm webapp || true
+
+            sudo docker run -d --name webapp -p 80:80 webapp:${{ github.run_number }}
